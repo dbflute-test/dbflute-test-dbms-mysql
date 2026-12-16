@@ -7,9 +7,7 @@ import java.time.LocalDateTime;
 import org.dbflute.cbean.coption.LikeSearchOption;
 import org.dbflute.cbean.coption.RangeOfOption;
 import org.dbflute.cbean.result.ListResultBean;
-import org.dbflute.cbean.scoping.SpecifyQuery;
 import org.dbflute.cbean.scoping.SubQuery;
-import org.dbflute.cbean.scoping.UnionQuery;
 import org.dbflute.util.Srl;
 import org.docksidestage.mysql.dbflute.cbean.MemberCB;
 import org.docksidestage.mysql.dbflute.cbean.MemberSecurityCB;
@@ -327,15 +325,8 @@ public class WxGearedCipherMySQLTest extends UnitContainerTestCase {
     public void test_ColumnQuery_basic() throws Exception {
         // ## Arrange ##
         PurchaseCB cb = new PurchaseCB();
-        cb.columnQuery(new SpecifyQuery<PurchaseCB>() {
-            public void specify(PurchaseCB cb) {
-                cb.specify().columnPurchasePrice();
-            }
-        }).greaterThan(new SpecifyQuery<PurchaseCB>() {
-            public void specify(PurchaseCB cb) {
-                cb.specify().columnPurchasePrice();
-            }
-        });
+        cb.columnQuery(colCB -> colCB.specify().columnPurchasePrice()) //
+                .greaterThan(colCB -> colCB.specify().columnPurchasePrice());
 
         // ## Act ##
         purchaseBhv.selectList(cb);
@@ -348,15 +339,9 @@ public class WxGearedCipherMySQLTest extends UnitContainerTestCase {
     public void test_ColumnQuery_calculation_basic() throws Exception {
         // ## Arrange ##
         PurchaseCB cb = new PurchaseCB();
-        cb.columnQuery(new SpecifyQuery<PurchaseCB>() {
-            public void specify(PurchaseCB cb) {
-                cb.specify().columnPurchasePrice();
-            }
-        }).greaterThan(new SpecifyQuery<PurchaseCB>() {
-            public void specify(PurchaseCB cb) {
-                cb.specify().columnPurchasePrice();
-            }
-        }).multiply(3);
+        cb.columnQuery(colCB -> colCB.specify().columnPurchasePrice())
+                .greaterThan(colCB -> colCB.specify().columnPurchasePrice())
+                .multiply(3);
 
         // ## Act ##
         purchaseBhv.selectList(cb); // expect no exception
@@ -366,19 +351,14 @@ public class WxGearedCipherMySQLTest extends UnitContainerTestCase {
         assertTrue(displaySql.contains("(dfloc.PURCHASE_PRICE - 13) > (dfloc.PURCHASE_PRICE - 13) * 3"));
     }
 
-    public void test_ColumnQuery_calculation_dream() throws Exception {
+    public void test_ColumnQuery_calculation_dreamCruise() throws Exception {
         // ## Arrange ##
         PurchaseCB cb = new PurchaseCB();
         final PurchaseCB dreamCruiseCB = cb.dreamCruiseCB();
-        cb.columnQuery(new SpecifyQuery<PurchaseCB>() {
-            public void specify(PurchaseCB cb) {
-                cb.specify().columnPurchasePrice();
-            }
-        }).greaterThan(new SpecifyQuery<PurchaseCB>() {
-            public void specify(PurchaseCB cb) {
-                cb.overTheWaves(dreamCruiseCB.specify().columnPurchasePrice());
-            }
-        }).multiply(3).plus(dreamCruiseCB.specify().columnPurchasePrice());
+        cb.columnQuery(colCB -> colCB.specify().columnPurchasePrice())
+                .greaterThan(colCB -> colCB.overTheWaves(dreamCruiseCB.specify().columnPurchasePrice()))
+                .multiply(3)
+                .plus(dreamCruiseCB.specify().columnPurchasePrice());
 
         // ## Act ##
         purchaseBhv.selectList(cb); // expect no exception
@@ -393,23 +373,11 @@ public class WxGearedCipherMySQLTest extends UnitContainerTestCase {
     public void test_ColumnQuery_uses_DerivedReferrer_basic() throws Exception {
         // ## Arrange ##
         MemberCB cb = new MemberCB();
-        cb.columnQuery(new SpecifyQuery<MemberCB>() {
-            public void specify(MemberCB cb) {
-                cb.specify().derivedPurchase().max(new SubQuery<PurchaseCB>() {
-                    public void query(PurchaseCB subCB) {
-                        subCB.specify().columnPurchasePrice();
-                    }
-                }, null);
-            }
-        }).greaterThan(new SpecifyQuery<MemberCB>() {
-            public void specify(MemberCB cb) {
-                cb.specify().derivedPurchase().max(new SubQuery<PurchaseCB>() {
-                    public void query(PurchaseCB subCB) {
-                        subCB.specify().columnPurchasePrice();
-                    }
-                }, null);
-            }
-        });
+        cb.columnQuery(colCB -> colCB.specify().derivedPurchase().max(purchaseCB -> {
+            purchaseCB.specify().columnPurchasePrice();
+        }, null)).greaterThan(colCB -> colCB.specify().derivedPurchase().max(purchaseCB -> {
+            purchaseCB.specify().columnPurchasePrice();
+        }, null));
 
         // ## Act ##
         memberBhv.selectList(cb);
@@ -422,23 +390,11 @@ public class WxGearedCipherMySQLTest extends UnitContainerTestCase {
     public void test_ColumnQuery_uses_DerivedReferrer_calculation() throws Exception {
         // ## Arrange ##
         MemberCB cb = new MemberCB();
-        cb.columnQuery(new SpecifyQuery<MemberCB>() {
-            public void specify(MemberCB cb) {
-                cb.specify().derivedPurchase().max(new SubQuery<PurchaseCB>() {
-                    public void query(PurchaseCB subCB) {
-                        subCB.specify().columnPurchasePrice();
-                    }
-                }, null);
-            }
-        }).greaterThan(new SpecifyQuery<MemberCB>() {
-            public void specify(MemberCB cb) {
-                cb.specify().derivedPurchase().max(new SubQuery<PurchaseCB>() {
-                    public void query(PurchaseCB subCB) {
-                        subCB.specify().columnPurchasePrice();
-                    }
-                }, null);
-            }
-        }).multiply(3);
+        cb.columnQuery(colCB -> colCB.specify().derivedPurchase().max(purchaseCB -> {
+            purchaseCB.specify().columnPurchasePrice();
+        }, null)).greaterThan(colCB -> colCB.specify().derivedPurchase().max(purchaseCB -> {
+            purchaseCB.specify().columnPurchasePrice();
+        }, null)).multiply(3);
 
         // ## Act ##
         memberBhv.selectList(cb);
@@ -456,10 +412,8 @@ public class WxGearedCipherMySQLTest extends UnitContainerTestCase {
         // ## Arrange ##
         encryptPurchasePriceAll();
         PurchaseCB cb = new PurchaseCB();
-        cb.query().scalar_Equal().max(new SubQuery<PurchaseCB>() {
-            public void query(PurchaseCB subCB) {
-                subCB.specify().columnPurchasePrice();
-            }
+        cb.query().scalar_Equal().max(scalarCB -> {
+            scalarCB.specify().columnPurchasePrice();
         });
         cb.query().queryMember().setMemberStatusCode_Equal_Provisional();
 
@@ -485,10 +439,8 @@ public class WxGearedCipherMySQLTest extends UnitContainerTestCase {
             // ## Arrange ##
             Purchase purchase = encryptPurchasePriceAll();
             MemberCB cb = new MemberCB();
-            cb.specify().derivedPurchase().max(new SubQuery<PurchaseCB>() {
-                public void query(PurchaseCB subCB) {
-                    subCB.specify().columnPurchasePrice();
-                }
+            cb.specify().derivedPurchase().max(purchaseCB -> {
+                purchaseCB.specify().columnPurchasePrice();
             }, Member.ALIAS_productKindCount);
             cb.query().setMemberId_Equal(3);
 
@@ -532,16 +484,12 @@ public class WxGearedCipherMySQLTest extends UnitContainerTestCase {
         // ## Arrange ##
         Purchase purchase = encryptPurchasePriceAll();
         MemberCB cb = new MemberCB();
-        cb.specify().derivedPurchase().max(new SubQuery<PurchaseCB>() {
-            public void query(PurchaseCB subCB) {
-                subCB.specify().columnPurchasePrice();
-                subCB.query().setPurchaseCount_GreaterEqual(2);
-                subCB.union(new UnionQuery<PurchaseCB>() {
-                    public void query(PurchaseCB unionCB) {
-                        unionCB.query().setPaymentCompleteFlg_Equal_True();
-                    }
-                });
-            }
+        cb.specify().derivedPurchase().max(purchaseCB -> {
+            purchaseCB.specify().columnPurchasePrice();
+            purchaseCB.query().setPurchaseCount_GreaterEqual(2);
+            purchaseCB.union(unionCB -> {
+                unionCB.query().setPaymentCompleteFlg_Equal_True();
+            });
         }, Member.ALIAS_productKindCount);
         cb.query().setMemberId_Equal(3);
 
@@ -559,20 +507,14 @@ public class WxGearedCipherMySQLTest extends UnitContainerTestCase {
         // ## Arrange ##
         Purchase purchase = encryptPurchasePriceAll();
         MemberStatusCB cb = new MemberStatusCB();
-        cb.specify().derivedMember().max(new SubQuery<MemberCB>() {
-            public void query(MemberCB subCB) {
-                subCB.specify().derivedPurchase().max(new SubQuery<PurchaseCB>() {
-                    public void query(PurchaseCB subCB) {
-                        subCB.specify().columnPurchasePrice();
-                        subCB.query().setPurchaseCount_GreaterEqual(2);
-                        subCB.union(new UnionQuery<PurchaseCB>() {
-                            public void query(PurchaseCB unionCB) {
-                                unionCB.query().setPaymentCompleteFlg_Equal_True();
-                            }
-                        });
-                    }
-                }, null);
-            }
+        cb.specify().derivedMember().max(memberCB -> {
+            memberCB.specify().derivedPurchase().max(purchaseCB -> {
+                purchaseCB.specify().columnPurchasePrice();
+                purchaseCB.query().setPurchaseCount_GreaterEqual(2);
+                purchaseCB.union(unionCB -> {
+                    unionCB.query().setPaymentCompleteFlg_Equal_True();
+                });
+            }, null);
         }, MemberStatus.ALIAS_maxPurchasePrice);
         cb.query().setMemberStatusCode_Equal_Formalized();
 
@@ -593,10 +535,8 @@ public class WxGearedCipherMySQLTest extends UnitContainerTestCase {
         // ## Arrange ##
         encryptPurchasePriceAll();
         MemberCB cb = new MemberCB();
-        cb.query().derivedPurchase().max(new SubQuery<PurchaseCB>() {
-            public void query(PurchaseCB subCB) {
-                subCB.specify().columnPurchasePrice();
-            }
+        cb.query().derivedPurchase().max(purchaseCB -> {
+            purchaseCB.specify().columnPurchasePrice();
         }).equal(1000);
         cb.query().setMemberId_Equal(3);
 
